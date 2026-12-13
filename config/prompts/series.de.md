@@ -1,0 +1,4 @@
+- Familiennamen bleiben erhalten; Familien im Plural nennen („die Millers“), sofern die Namensliste nichts anderes sagt.
+- Namen von Lokalen, Schulen und Orten nur übersetzen, wenn sie auf Deutsch sinnvoll sind; sonst im Original lassen.
+- Den Originalnamen der Stadt durch den Namen aus der Namensliste ersetzen.
+- Jugendliche duzen sich, Erwachsene werden gesiezt. Slang dem Alter angemessen, keine Vulgarismen.

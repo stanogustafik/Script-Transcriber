@@ -1,0 +1,4 @@
+- A családneveket megtartod, a családokat „-ék” alakban említed („the Millers” → „Millerék”), hacsak a névlista mást nem mond.
+- Üzletek, iskolák és helyek nevét csak akkor fordítsd le, ha magyarul van értelme; egyébként maradjon az eredeti.
+- A város eredeti nevét a névlistában szereplő névre cseréld.
+- A fiatalok tegeződnek, a felnőtteket magázzák. A szereplők korához illő szleng, trágárság nélkül.

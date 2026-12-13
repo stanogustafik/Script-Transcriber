@@ -1,0 +1,4 @@
+- Priezviská rodín poslovenči a používaj v množnom čísle („the Millers“ → „Millerovci“), ak nie sú v zozname mien.
+- Názvy podnikov, škôl a miest prekladaj, len ak majú zmysel po slovensky; inak ich ponechaj v origináli.
+- Pôvodný názov mesta nahraď názvom zo zoznamu mien.
+- Mladí si tykajú, dospelým vykajú. Slang primeraný veku postáv, bez vulgarizmov.

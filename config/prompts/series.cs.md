@@ -1,0 +1,4 @@
+- Příjmení rodin počešti a používej v množném čísle („the Millers“ → „Millerovi“), pokud nejsou v seznamu jmen.
+- Názvy podniků, škol a míst překládej, jen pokud mají smysl v češtině; jinak je ponech v originále.
+- Původní název města nahraď názvem ze seznamu jmen.
+- Mladí si tykají, dospělým vykají. Slang přiměřený věku postav, bez vulgarismů.

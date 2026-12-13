@@ -1,0 +1,4 @@
+- Keep family names, but refer to families in the plural ("the Millers"), unless the names list says otherwise.
+- Translate names of businesses, schools and places only if they make sense in English; otherwise keep the original.
+- Replace the original name of the town with the name from the names list.
+- Slang appropriate to the characters' age, no profanity.

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Script Transcriber</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3" y="11" width="26" height="17" rx="2.5" fill="currentColor" opacity=".18"/>
+      <rect x="3" y="11" width="26" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M3 11 L6.5 4.5 L29 8 L27.5 11 Z" fill="currentColor"/>
+      <path d="M10 5.6 L8.6 10.4 M16 6.5 L14.6 11 M22 7.4 L20.6 11" stroke="var(--bg)" stroke-width="2"/>
+      <path d="M8 17h12M8 21h16M8 25h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>Script Transcriber</h1>
+      <p><span data-i18n="tagline"></span> · <span id="app-version"></span></p>
+    </div>
+  </div>
+  <div class="preset-bar">
+    <span class="preset-label" data-i18n="preset"></span>
+    <div class="preset-pick">
+      <select id="preset-select" data-i18n-title="preset_title"></select>
+      <button class="icon-btn square" id="preset-menu-btn" data-i18n-title="preset_manage" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
+      </button>
+      <div class="menu" id="preset-menu" role="menu" hidden>
+        <button data-act="new" data-i18n="m_new"></button>
+        <button data-act="dup" data-i18n="m_dup"></button>
+        <button data-act="rename" data-i18n="m_rename"></button>
+        <hr>
+        <button data-act="export" data-i18n="m_export"></button>
+        <button data-act="import" data-i18n="m_import"></button>
+        <hr>
+        <button data-act="delete" class="danger" data-i18n="m_delete"></button>
+      </div>
+    </div>
+    <span class="save-state" id="save-state"></span>
+  </div>
+  <div class="top-right">
+    <label class="lang-pick" data-i18n-title="ui_language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      <select id="ui-lang"></select>
+    </label>
+    <button class="icon-btn" id="btn-settings" data-i18n-title="settings">
+      <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span id="settings-label"></span>
+    </button>
+  </div>
+</header>
+
+<div class="banner" id="key-banner" hidden>
+  <span id="banner-text"></span> <button class="link" data-open-settings data-i18n="enter_in_settings"></button>
+</div>
+<div class="banner conflict" id="conflict-banner" hidden>
+  <span data-i18n="conflict_text"></span>
+  <span class="banner-actions">
+    <button class="btn small" id="conflict-load" data-i18n="conflict_load"></button>
+    <button class="btn small" id="conflict-keep" data-i18n="conflict_keep"></button>
+  </span>
+</div>
+
+<main class="layout">
+  <section class="col">
+    <div class="card">
+      <div class="card-head"><span class="step">1</span><h2 data-i18n="files"></h2></div>
+      <div class="file-row" data-kind="video">
+        <div class="file-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 10 5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="file-text">
+          <div class="file-label" data-i18n="video"></div>
+          <div class="file-name" data-empty-key="video_empty">—</div>
+        </div>
+        <button class="btn" data-pick="video" data-i18n="choose"></button>
+      </div>
+      <div class="file-row" data-kind="subs">
+        <div class="file-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 15h4M13 15h4M7 11h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="file-text">
+          <div class="file-label" data-i18n="subs"></div>
+          <div class="file-name" data-empty-key="subs_empty">—</div>
+        </div>
+        <button class="btn" data-pick="subs" data-i18n="choose"></button>
+      </div>
+      <div class="file-row" data-kind="template">
+        <div class="file-icon">
+          <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="file-text">
+          <div class="file-label"><span data-i18n="template"></span> <span class="muted" data-i18n="template_note"></span></div>
+          <div class="file-name" data-empty-key="template_builtin">—</div>
+        </div>
+        <button class="btn ghost small" id="tpl-reset" hidden data-i18n-title="template_reset">✕</button>
+        <button class="btn" data-pick="template" data-i18n="change"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="step">2</span><h2 data-i18n="episode_data"></h2></div>
+      <div class="grid">
+        <label class="span2"><span data-i18n="series_name"></span><input id="series" data-i18n-ph="series_name_ph"></label>
+        <label><span data-i18n="season"></span><input id="season" inputmode="numeric"></label>
+        <label><span data-i18n="episode"></span><input id="episode" inputmode="numeric" placeholder="8"></label>
+        <label class="span2"><span data-i18n="title_orig"></span><input id="title" data-i18n-ph="title_orig_ph"></label>
+        <label class="span2"><span data-i18n="title_local"></span><input id="title_local" data-i18n-ph="title_local_ph"></label>
+        <label><span data-i18n="version"></span><input id="version"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="step">3</span><h2 data-i18n="save_as"></h2></div>
+      <div class="file-row compact">
+        <div class="file-text"><div class="file-name mono" id="out-name" data-empty-key="out_empty">—</div></div>
+        <button class="btn" id="pick-out" data-i18n="change"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card tabs-card">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="series"><span data-i18n="tab_series"></span></button>
+        <button class="tab" data-tab="names"><span data-i18n="tab_names"></span> <span class="badge" id="names-count">0</span></button>
+        <button class="tab" data-tab="context"><span data-i18n="tab_context"></span></button>
+        <button class="tab" data-tab="history"><span data-i18n="tab_history"></span> <span class="badge" id="history-count">0</span></button>
+      </nav>
+
+      <div class="tab-panel" data-panel="series">
+        <p class="hint"><span data-i18n="series_hint"></span>
+          <button class="link" id="open-general" data-i18n="series_hint_link"></button>.
+          <button class="link" id="reset-series" data-i18n="insert_example"></button></p>
+        <textarea id="series_prompt" rows="18"></textarea>
+      </div>
+
+      <div class="tab-panel" data-panel="names" hidden>
+        <p class="hint" data-i18n="names_hint"></p>
+        <div class="names-head"><span data-i18n="col_orig"></span><span></span><span data-i18n="col_new"></span><span data-i18n="col_note"></span><span></span></div>
+        <div id="names-list" class="names-list"></div>
+        <div class="row-actions">
+          <button class="btn ghost" id="add-name" data-i18n="add_name"></button>
+          <button class="btn ghost" id="import-names" data-i18n="import_names"></button>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="context" hidden>
+        <p class="hint" data-i18n="context_hint"></p>
+        <textarea id="context" rows="16" data-i18n-ph="context_ph"></textarea>
+      </div>
+
+      <div class="tab-panel" data-panel="history" hidden>
+        <p class="hint" data-i18n="history_hint"></p>
+        <div class="history-wrap">
+          <table class="history" id="history-table">
+            <thead><tr><th data-i18n="h_date"></th><th data-i18n="h_episode"></th><th data-i18n="h_model"></th><th class="num" data-i18n="h_length"></th><th class="num" data-i18n="h_cost"></th></tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><td colspan="4" data-i18n="h_total"></td><td class="num" id="history-total"></td></tr></tfoot>
+          </table>
+          <p class="muted small" id="history-empty" data-i18n="history_empty"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="actionbar" id="actionbar">
+  <div class="estimate" id="estimate"></div>
+  <button class="btn primary big" id="start" disabled>
+    <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+    <span data-i18n="start"></span>
+  </button>
+</footer>
+
+<!-- progress -->
+<div class="overlay" id="run" hidden>
+  <div class="run-card">
+    <div class="run-top">
+      <div>
+        <h2 id="run-title"></h2>
+        <p class="muted" id="run-stage"></p>
+      </div>
+      <div class="run-time mono" id="run-time">0:00</div>
+    </div>
+    <div class="progress"><div class="bar" id="run-bar"></div></div>
+    <details class="log" id="run-log-wrap">
+      <summary data-i18n="details"></summary>
+      <pre id="run-log"></pre>
+    </details>
+    <div class="cost-card" id="run-cost" hidden>
+      <div class="cost-main"><span id="cost-label"></span><b id="cost-amount"></b></div>
+      <div class="cost-detail muted small" id="cost-detail"></div>
+    </div>
+    <div class="result" id="run-result" hidden>
+      <div class="warnings" id="run-warnings"></div>
+    </div>
+    <div class="run-actions">
+      <button class="btn ghost" id="run-cancel" data-i18n="cancel"></button>
+      <button class="btn" id="run-reveal" hidden data-i18n="reveal"></button>
+      <button class="btn primary" id="run-open" hidden data-i18n="open_script"></button>
+      <button class="btn" id="run-close" hidden data-i18n="close"></button>
+    </div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="overlay" id="settings" hidden>
+  <div class="run-card settings-card">
+    <div class="settings-head">
+      <h2 data-i18n="settings"></h2>
+      <nav class="segmented" id="settings-tabs">
+        <button data-v="preset" class="on" data-i18n="st_tab_preset"></button><button data-v="shared" data-i18n="st_tab_shared"></button>
+      </nav>
+    </div>
+
+    <div class="settings-panel" data-spanel="preset">
+      <p class="muted small sp-note"><span data-i18n="st_preset_note"></span> <b id="settings-preset-name"></b></p>
+      <div class="field">
+        <span data-i18n="ai"></span>
+        <div class="provider-cards" id="provider">
+          <button data-v="claude"><b>Claude</b><span data-i18n="claude_desc"></span></button>
+          <button data-v="gemini"><b>Gemini</b><span data-i18n="gemini_desc"></span></button>
+        </div>
+      </div>
+      <div class="field">
+        <span><span data-i18n="model"></span> <span class="muted" data-i18n="model_note"></span></span>
+        <div class="model-list" id="model-list"></div>
+        <span class="muted small" id="price-note"></span>
+      </div>
+      <div class="field">
+        <span data-i18n="effort"></span>
+        <div class="segmented" id="effort">
+          <button data-v="medium" data-i18n="effort_medium"></button><button data-v="high" data-i18n="effort_high"></button><button data-v="xhigh" data-i18n="effort_xhigh"></button>
+        </div>
+      </div>
+      <label id="frame-field"><span id="frame-label"></span>
+        <input id="frame_every" type="range" min="1" max="5" step="0.5">
+        <span class="muted small" data-i18n="frames_note"></span>
+      </label>
+    </div>
+
+    <div class="settings-panel" data-spanel="shared" hidden>
+      <p class="muted small sp-note" data-i18n="st_shared_note"></p>
+      <label><span data-i18n="lang_setting"></span>
+        <select id="ui-lang-2"></select>
+        <span class="muted small" data-i18n="lang_setting_note"></span>
+      </label>
+      <label><span data-i18n="key_claude"></span>
+        <div class="input-group">
+          <input id="key_claude" class="api-key" data-prov="claude" type="password" placeholder="sk-ant-…" autocomplete="off">
+          <button class="btn ghost small" data-toggle="key_claude" data-i18n="show"></button>
+        </div>
+        <span class="muted small" id="hint_claude"></span>
+      </label>
+      <label><span data-i18n="key_gemini"></span>
+        <div class="input-group">
+          <input id="key_gemini" class="api-key" data-prov="gemini" type="password" placeholder="AIza…" autocomplete="off">
+          <button class="btn ghost small" data-toggle="key_gemini" data-i18n="show"></button>
+        </div>
+        <span class="muted small" id="hint_gemini"></span>
+      </label>
+
+      <div class="field">
+        <span data-i18n="currency"></span>
+        <div class="currency-row">
+          <div class="segmented" id="currency"><button data-v="USD">USD</button><button data-v="EUR">EUR</button></div>
+          <div class="rate" id="rate-box">
+            <select id="rate_mode"><option value="auto" data-i18n="rate_auto"></option><option value="manual" data-i18n="rate_manual"></option></select>
+            <span class="rate-manual" id="rate-manual-wrap">1 EUR = <input id="rate_manual" inputmode="decimal"> USD</span>
+          </div>
+        </div>
+        <span class="muted small" id="rate-note"></span>
+      </div>
+
+      <div class="field">
+        <span data-i18n="presets_dir"></span>
+        <div class="folder-row">
+          <div class="mono small folder-path" id="presets-dir"></div>
+          <button class="btn small" id="pick-presets-dir" data-i18n="change_dots"></button>
+          <button class="btn ghost small" id="default-presets-dir" data-i18n="default" data-i18n-title="default_dir_title"></button>
+        </div>
+        <span class="muted small" data-i18n="presets_dir_note"></span>
+      </div>
+
+      <div class="field">
+        <span data-i18n="general"></span>
+        <div class="folder-row">
+          <span class="muted small" style="flex:1" data-i18n="general_note"></span>
+          <button class="btn small" id="edit-general" data-i18n="edit_dots"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="run-actions">
+      <button class="btn primary" id="settings-close" data-i18n="done_btn"></button>
+    </div>
+  </div>
+</div>
+
+<!-- general instructions -->
+<div class="overlay" id="general" hidden>
+  <div class="run-card general-card">
+    <h2 data-i18n="general"></h2>
+    <p class="muted small" id="general-text"></p>
+    <textarea id="general_prompt" class="mono" rows="22"></textarea>
+    <div class="run-actions">
+      <button class="btn ghost" id="general-reset" data-i18n="restore_default"></button>
+      <span style="flex:1"></span>
+      <button class="btn" id="general-cancel" data-i18n="cancel"></button>
+      <button class="btn primary" id="general-save" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- simple dialog (question / text input) -->
+<div class="overlay" id="ask" hidden>
+  <form class="run-card ask-card" id="ask-form">
+    <h2 id="ask-title"></h2>
+    <p class="muted" id="ask-text"></p>
+    <input id="ask-input" autocomplete="off">
+    <label class="check" id="ask-check-wrap"><input type="checkbox" id="ask-check"> <span id="ask-check-label"></span></label>
+    <div class="run-actions">
+      <button type="button" class="btn" id="ask-cancel" data-i18n="cancel"></button>
+      <button type="submit" class="btn primary" id="ask-ok">OK</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

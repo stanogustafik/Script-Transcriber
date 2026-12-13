@@ -1,0 +1,4 @@
+- I cognomi restano invariati; le famiglie si indicano con "i" + cognome ("the Millers" → "i Miller"), salvo diversa indicazione nell'elenco dei nomi.
+- Traduci i nomi di locali, scuole e luoghi solo se hanno senso in italiano; altrimenti lasciali in originale.
+- Sostituisci il nome originale della città con quello dell'elenco dei nomi.
+- I ragazzi si danno del tu, agli adulti si dà del lei. Slang adatto all'età, senza volgarità.
