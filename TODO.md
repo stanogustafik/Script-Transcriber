@@ -20,6 +20,21 @@
   detection, actual cost from token counts, USD/EUR with the ECB rate, history,
   check of names left unchanged.
 
+## Next version
+
+- **Source and target language per preset.** When creating a preset, choose
+  the language of the original and the language of the screenplay,
+  independently of the UI language:
+  - same language (EN → EN, SK → SK): **transcription only** – dialogue is
+    taken from the subtitles as spoken, without translating or rewording;
+    the model only splits it into scenes, assigns speakers and describes the action;
+  - different languages (EN → SK): **transcription and translation**, as today.
+  - The mode follows from the two languages; the UI shows which one will run.
+  - The instructions for the model, the template labels (Season, Episode, END…)
+    and the screenplay conventions (INT./EXT., DAY/NIGHT, V.O.) follow the
+    target language, not the UI language.
+  - Existing presets get source = English and target = their current language.
+
 ## Later
 
 - Keep intermediate results in the cloud folder so a run started on one
