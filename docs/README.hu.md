@@ -10,7 +10,10 @@ Cselekmény, SZEREPLŐ, Párbeszéd, VÉGE stílusok). A szereplők nevét egy l
 alapján módosítja (pl. John → János).
 
 Az alkalmazás és a forgatókönyv lehet **angol, német, szlovák, cseh, magyar
-vagy olasz** nyelvű – a nyelvet az ablak jobb felső sarkában választhatja ki.
+vagy olasz** nyelvű. Minden presetnek van **eredeti nyelve** és
+**forgatókönyv-nyelve**: ha eltérnek (pl. angol → magyar), az alkalmazás átírja
+és lefordítja az epizódot; ha azonosak (pl. magyar → magyar), csak átírja –
+a párbeszéd szó szerint marad.
 
 ## Felhasználóknak
 
@@ -28,8 +31,10 @@ vagy olasz** nyelvű – a nyelvet az ablak jobb felső sarkában választhatja 
    **Megnyitás mindenképp**.
 
 ### Első indítás
-- Válassza ki a **nyelvet** (jobb felül). Ez határozza meg az alkalmazás,
-  a modellnek szóló utasítások és a forgatókönyv nyelvét.
+- Válassza ki az **alkalmazás nyelvét** (jobb felül). **Az eredeti nyelve** és
+  **a forgatókönyv nyelve** presetenként állítható be – létrehozáskor vagy
+  később Az epizód adatai részen. Az alkalmazás jelzi, hogy csak átirat vagy
+  fordítás is készül.
 - A **Beállítások → Közös** részen adja meg az **API-kulcsot**. Csak ezen
   a számítógépen tárolódik.
   - **Claude** (Anthropic): console.anthropic.com → API Keys.
@@ -85,13 +90,13 @@ a számítógépnek csatlakoznia kell az internethez.
 
 | MI és modell | Mit kap | Becslés egy 45 perces részre |
 |---|---|---|
-| Claude Opus 5.5 (ajánlott Claude-hoz) | 2 másodpercenként egy képkocka + felirat | 5–8 USD |
+| **Gemini 4 Carbon** (ajánlott) | a teljes videó hanggal + felirat | 7–10 USD |
+| Gemini 3.8 Flash | a teljes videó hanggal + felirat | 1–2 USD (2027. 1. 1-től: 2–4 USD) |
+| Gemini 4 Neon | a teljes videó hanggal + felirat | 5–7 USD |
+| Claude Opus 5.5 | 2 másodpercenként egy képkocka + felirat | 5–8 USD |
 | Claude Sonnet 5.5 | 2 másodpercenként egy képkocka + felirat | 3–4 USD |
 | Claude Haiku 5.5 | 2 másodpercenként egy képkocka + felirat | 0,1–0,2 USD |
 | Claude Fable 5.2 | 2 másodpercenként egy képkocka + felirat | 10–16 USD |
-| Gemini 3.8 Flash (ajánlott Geminihez) | a teljes videó hanggal + felirat | 1–2 USD (2027. 1. 1-től: 2–4 USD) |
-| Gemini 4 Carbon | a teljes videó hanggal + felirat | 7–10 USD |
-| Gemini 4 Neon | a teljes videó hanggal + felirat | 5–7 USD |
 
 A pénznemet a Beállítások → Közös részen választhatja: **USD** vagy **EUR**.
 Az Anthropic és a Google USD-ben számláz; EUR esetén az EKB referencia-
@@ -104,8 +109,10 @@ szerintiek. A Gemini árai a Google nyilvános árlistái szerintiek, 2026.
 decemberi állapot – a Google módosítja őket, ellenőrizze:
 ai.google.dev/gemini-api/docs/pricing.
 
-**A Gemini hallja a hangot**, így jobban felismeri, ki beszél. **A Claude**
-csak képkockákat lát, és a képből következtet a beszélőre.
+**A legjobb eredményt a Gemini 4 Carbon adja**: a teljes videót hanggal együtt
+nézi, nem csak 2 másodpercenként egy képkockát, így jobban követi a
+cselekményt, és hallja, ki beszél. **A Claude** csak képkockákat lát, és a
+képből következtet a beszélőre.
 
 ## Hogyan működik
 

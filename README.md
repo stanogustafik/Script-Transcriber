@@ -10,7 +10,10 @@ Action, CHARACTER, Dialogue, END). Character names can be changed from a
 list (e.g. John → Jan).
 
 The app and the screenplay can be in **English, German, Slovak, Czech,
-Hungarian or Italian** – pick the language in the top right corner of the window.
+Hungarian or Italian**. Each preset has an **original language** and a
+**screenplay language**: if they differ (e.g. English → Slovak), the app
+transcribes and translates; if they are the same (e.g. English → English), it
+only transcribes – the dialogue stays word for word.
 
 ## For users
 
@@ -26,8 +29,10 @@ Hungarian or Italian** – pick the language in the top right corner of the wind
    doesn’t open: System Settings → Privacy & Security → **Open Anyway**.
 
 ### First run
-- Choose the **language** (top right). It sets the language of the app, of
-  the instructions for the model and of the screenplay.
+- Choose the **app language** (top right). The **original language** and
+  the **screenplay language** are set for each preset – when creating it, or
+  later in Episode details. The app shows whether it will transcribe only or
+  also translate.
 - In **Settings → Shared**, enter an **API key**. It is stored on this
   computer only.
   - **Claude** (Anthropic): console.anthropic.com → API Keys.
@@ -81,13 +86,13 @@ must be online during the transcription.
 
 | AI and model | What it gets | Estimate for a 45-minute episode |
 |---|---|---|
-| Claude Opus 5.5 (recommended for Claude) | a frame every 2 s + subtitles | 5–8 USD |
+| **Gemini 4 Carbon** (recommended) | the whole video with sound + subtitles | 7–10 USD |
+| Gemini 3.8 Flash | the whole video with sound + subtitles | 1–2 USD (from 1 Jan 2027: 2–4 USD) |
+| Gemini 4 Neon | the whole video with sound + subtitles | 5–7 USD |
+| Claude Opus 5.5 | a frame every 2 s + subtitles | 5–8 USD |
 | Claude Sonnet 5.5 | a frame every 2 s + subtitles | 3–4 USD |
 | Claude Haiku 5.5 | a frame every 2 s + subtitles | 0.1–0.2 USD |
 | Claude Fable 5.2 | a frame every 2 s + subtitles | 10–16 USD |
-| Gemini 3.8 Flash (recommended for Gemini) | the whole video with sound + subtitles | 1–2 USD (from 1 Jan 2027: 2–4 USD) |
-| Gemini 4 Carbon | the whole video with sound + subtitles | 7–10 USD |
-| Gemini 4 Neon | the whole video with sound + subtitles | 5–7 USD |
 
 The currency is set in Settings → Shared: **USD** or **EUR**. Anthropic and
 Google bill in USD; EUR uses the ECB reference rate (downloaded once a day) or
@@ -99,8 +104,10 @@ prices follow Google’s public price lists as of December 2026 and Google
 changes them – check ai.google.dev/gemini-api/docs/pricing. The model list is
 in `scenar/backends.py` (`MODELS`), the price list in `scenar/costs.py` (`PRICES`).
 
-**Gemini hears the sound**, so it is better at telling who is speaking.
-**Claude** sees only frames and infers the speaker from the picture.
+**Gemini 4 Carbon gives the best results**: it watches the whole video with
+sound, not just a frame every 2 seconds, so it catches the action better and
+hears who is speaking. **Claude** sees only frames and infers the speaker from
+the picture.
 
 The app shows an exact estimate for a specific video once you choose it.
 
@@ -135,7 +142,7 @@ pip install -r requirements.txt
 |---|---|
 | `python desktop.py` | runs the app in a window |
 | `python devserver.py` | the UI in a browser at http://127.0.0.1:8765/index.html?dev=1 |
-| `python transcribe.py video.mp4 subs.srt -o script.docx --lang en --preset "Preset name" --episode 8` | command line (the preset is optional) |
+| `python transcribe.py video.mp4 subs.srt -o script.docx --source-lang en --lang de --preset "Preset name" --episode 8` | command line (the preset is optional) |
 | `python build.py` | builds the app for the current system (needs `pip install pyinstaller`) |
 
 ### Building the .exe and the .app

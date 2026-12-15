@@ -1,5 +1,23 @@
 # Roadmap
 
+## Done in 4.0
+
+- **Original and screenplay language per preset**, chosen when creating a
+  preset or in Episode details, independently of the app language:
+  - same language (EN → EN, SK → SK): **transcription only** – the dialogue
+    stays word for word, the model splits it into scenes, assigns speakers and
+    describes the action;
+  - different languages (EN → SK): **transcription and translation**.
+  - The app shows which mode will run (under the languages, in the estimate
+    and in the log). Originals can also be in Spanish, French, Polish, Korean
+    and other languages.
+  - Instructions for the model, template labels and screenplay conventions
+    follow the screenplay language; the general instructions editor has a
+    version for each screenplay language.
+  - Existing presets get original = English and screenplay = the app language.
+- **Gemini 4 Carbon is the default and recommended AI** (it watches the whole
+  video with sound); Gemini is listed first.
+
 ## Done in 3.0
 
 - **Languages:** the app, the instructions for the model and the screenplay in
@@ -19,21 +37,6 @@
   general and series instructions, presets folder in the cloud with conflict
   detection, actual cost from token counts, USD/EUR with the ECB rate, history,
   check of names left unchanged.
-
-## Next version
-
-- **Source and target language per preset.** When creating a preset, choose
-  the language of the original and the language of the screenplay,
-  independently of the UI language:
-  - same language (EN → EN, SK → SK): **transcription only** – dialogue is
-    taken from the subtitles as spoken, without translating or rewording;
-    the model only splits it into scenes, assigns speakers and describes the action;
-  - different languages (EN → SK): **transcription and translation**, as today.
-  - The mode follows from the two languages; the UI shows which one will run.
-  - The instructions for the model, the template labels (Season, Episode, END…)
-    and the screenplay conventions (INT./EXT., DAY/NIGHT, V.O.) follow the
-    target language, not the UI language.
-  - Existing presets get source = English and target = their current language.
 
 ## Later
 

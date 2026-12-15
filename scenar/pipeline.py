@@ -31,9 +31,11 @@ class Settings:
     video: Path
     subtitles: Path
     out: Path
-    lang: str = "en"           # language of the app, the instructions and the screenplay
+    lang: str = "en"           # language of the app (log, errors, warnings)
+    target_lang: str = ""      # language of the screenplay and the instructions (empty = `lang`)
+    source_lang: str = "en"    # language of the original (same as target = transcription only)
     template: Path = DEFAULT_TEMPLATE
-    general_prompt: str = ""   # general instructions (empty = built-in ones for `lang`)
+    general_prompt: str = ""   # general instructions (empty = built-in ones for `target_lang`)
     series_prompt: str = ""    # instructions for this series (from the preset)
     names_text: str = ""       # names list: "Original = New name  # note"
     context: str = ""          # free text about the series and its characters
@@ -44,8 +46,8 @@ class Settings:
     title: str = ""            # original episode title – the model translates it
     title_local: str = ""      # if filled in, used instead of the model's suggestion
     version: str = "1.0"
-    provider: str = "claude"   # claude | gemini
-    model: str = "claude-opus-5-5"
+    provider: str = "gemini"   # gemini | claude
+    model: str = "gemini-4-carbon"
     effort: str = "high"       # low | medium | high | xhigh | max
     frame_every: float = 2.0   # seconds between frames (Claude)
     frame_width: int = 640
@@ -61,13 +63,25 @@ class Settings:
 
     def __post_init__(self):
         self.lang = i18n.norm(self.lang)
+        self.target_lang = i18n.norm(self.target_lang or self.lang)
+        self.source_lang = i18n.norm_source(self.source_lang)
 
     def t(self, key: str, **kw) -> str:
         return i18n.t(self.lang, key, **kw)
 
     @property
     def language_name(self) -> str:
-        return i18n.LANG_NAMES_EN[self.lang]
+        """Screenplay language, in English (for the model)."""
+        return i18n.LANG_NAMES_EN[self.target_lang]
+
+    @property
+    def source_name(self) -> str:
+        return i18n.SOURCE_NAMES_EN[self.source_lang]
+
+    @property
+    def same_language(self) -> bool:
+        """The original is already in the screenplay language: transcribe, do not translate."""
+        return self.source_lang == self.target_lang
 
 
 BLOCK = {
@@ -142,10 +156,25 @@ FINAL_SCHEMA = {
 }
 
 
+def mode_instructions(language: str, source: str) -> str:
+    """The language section: transcription only, or transcription and translation."""
+    if language == source:
+        return (f"## Language and task: transcription only\n"
+                f"The original is already in {language} and the screenplay is in {language}. Do NOT translate "
+                "or rephrase the dialogue: write every line as it is spoken, word for word, following the "
+                "subtitles (fix only obvious subtitle errors, and split lines correctly between speakers). "
+                "This takes priority over any instruction about translating, adapting or making lines sound "
+                f"natural. Write the action and everything else in {language}. Change names only if the "
+                "names list says so.")
+    return (f"## Language and task: transcription and translation\n"
+            f"The original is in {source}. Write the whole screenplay in {language}: describe the action in "
+            f"{language} and translate the dialogue from {source} into natural, spoken {language}.")
+
+
 def build_system(general: str, series: str = "", names_text: str = "", context: str = "",
-                 language: str = "English") -> str:
-    """System instructions: general → series → names list → characters, plus the screenplay language."""
-    parts = [general.strip(), f"## Language\nWrite the whole screenplay in {language}."]
+                 language: str = "English", source: str = "English") -> str:
+    """System instructions: general → language and task → series → names list → characters."""
+    parts = [general.strip(), mode_instructions(language, source)]
     if series.strip():
         parts.append("## Instructions for this series\n" + series.strip())
     names_clean = "\n".join(l for l in names_text.splitlines() if l.strip() and not l.lstrip().startswith("#"))
@@ -165,8 +194,9 @@ class Transcriber:
             s.chunk_seconds = 300.0 if s.provider == "gemini" else 150.0
         self.backend = backends.make(s)
         self.mapping = names.parse(s.names_text)
-        general = s.general_prompt or default_general_prompt(s.lang).read_text(encoding="utf-8")
-        self.system = build_system(general, s.series_prompt, s.names_text, s.context, s.language_name)
+        general = s.general_prompt or default_general_prompt(s.target_lang).read_text(encoding="utf-8")
+        self.system = build_system(general, s.series_prompt, s.names_text, s.context, s.language_name,
+                                   s.source_name)
         self.sub_text = ""
 
     # ------------------------------------------------------------------
@@ -191,7 +221,8 @@ class Transcriber:
         if s.preset:
             s.log(s.t("log_preset", name=s.preset))
         s.log(s.t("log_ai", provider=s.provider, model=s.model))
-        s.log(s.t("log_lang", language=i18n.LANG_NAMES_NATIVE[s.lang]))
+        s.log(s.t("log_lang", src=s.source_lang.upper(), dst=s.target_lang.upper(),
+                  mode=s.t("mode_same" if s.same_language else "mode_translate")))
         s.log(s.t("log_subs"))
         cues, full_sub_text = subtitles.parse(s.subtitles)
         self.sub_text = " ".join(c.text for c in cues) if cues else full_sub_text
@@ -241,7 +272,7 @@ class Transcriber:
         episode = self._build_episode(scenes, final)
         if s.preset:
             episode["comment"] = f"Preset: {s.preset}"
-        out = docx_writer.write(episode, s.template, s.out, s.lang)
+        out = docx_writer.write(episode, s.template, s.out, s.target_lang)
         self._check_names(episode)
         s.progress(1.0, s.t("st_done"))
         s.log(s.t("log_done", path=out))
@@ -283,8 +314,9 @@ class Transcriber:
             "Here is the whole screenplay of the episode, scene by scene.\n\n" + "\n\n".join(lines) +
             f"\n\nStory summary: {story}\n\n"
             f"Original episode title: {self.s.title or '(not given)'}\n\n"
-            f"Write everything in {lang}.\n"
-            "1) Suggest the episode title (if the original title is given, translate it).\n"
+            f"Write everything in {lang}.\n" +
+            ("1) Suggest the episode title (if the original title is given, use it as it is).\n" if self.s.same_language
+             else "1) Suggest the episode title (if the original title is given, translate it).\n") +
             "2) Write a SUMMARY of the episode (2–3 paragraphs, present tense, style of a synopsis for the crew).\n"
             f"3) For each of the {len(scenes)} scenes write, in order, one concise Info line "
             "(e.g. 'The father admits the truth about the company to his son').\n"

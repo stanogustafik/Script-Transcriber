@@ -104,6 +104,9 @@
     <div class="card">
       <div class="card-head"><span class="step">2</span><h2 data-i18n="episode_data"></h2></div>
       <div class="grid">
+        <label><span data-i18n="source_lang"></span><select id="source_lang"></select></label>
+        <label><span data-i18n="target_lang"></span><select id="target_lang"></select></label>
+        <p class="span2 mode-note" id="mode-note"></p>
         <label class="span2"><span data-i18n="series_name"></span><input id="series" data-i18n-ph="series_name_ph"></label>
         <label><span data-i18n="season"></span><input id="season" inputmode="numeric"></label>
         <label><span data-i18n="episode"></span><input id="episode" inputmode="numeric" placeholder="8"></label>
@@ -222,8 +225,8 @@
       <div class="field">
         <span data-i18n="ai"></span>
         <div class="provider-cards" id="provider">
-          <button data-v="claude"><b>Claude</b><span data-i18n="claude_desc"></span></button>
           <button data-v="gemini"><b>Gemini</b><span data-i18n="gemini_desc"></span></button>
+          <button data-v="claude"><b>Claude</b><span data-i18n="claude_desc"></span></button>
         </div>
       </div>
       <div class="field">
@@ -304,7 +307,10 @@
 <!-- general instructions -->
 <div class="overlay" id="general" hidden>
   <div class="run-card general-card">
-    <h2 data-i18n="general"></h2>
+    <div class="general-head">
+      <h2 data-i18n="general"></h2>
+      <label class="general-lang"><span data-i18n="general_lang"></span> <select id="general-lang"></select></label>
+    </div>
     <p class="muted small" id="general-text"></p>
     <textarea id="general_prompt" class="mono" rows="22"></textarea>
     <div class="run-actions">
@@ -322,6 +328,10 @@
     <h2 id="ask-title"></h2>
     <p class="muted" id="ask-text"></p>
     <input id="ask-input" autocomplete="off">
+    <div class="grid" id="ask-langs" hidden>
+      <label><span data-i18n="source_lang"></span><select id="ask-src"></select></label>
+      <label><span data-i18n="target_lang"></span><select id="ask-dst"></select></label>
+    </div>
     <label class="check" id="ask-check-wrap"><input type="checkbox" id="ask-check"> <span id="ask-check-label"></span></label>
     <div class="run-actions">
       <button type="button" class="btn" id="ask-cancel" data-i18n="cancel"></button>

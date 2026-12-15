@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from scenar import costs, i18n, store
+from scenar import backends, costs, i18n, store
 from scenar.pipeline import DEFAULT_TEMPLATE, Settings, transcribe
 
 
@@ -13,7 +13,10 @@ def main() -> None:
     ap.add_argument("subtitles", help=".srt or .txt in the original language")
     ap.add_argument("-o", "--out", default=None, help="output .docx")
     ap.add_argument("--lang", default=None, choices=i18n.LANGS,
-                    help="language of the instructions and the screenplay (default: the app's language)")
+                    help="language of the screenplay (default: from the preset, else the app's language)")
+    ap.add_argument("--source-lang", default=None, choices=i18n.SOURCE_LANGS,
+                    help="language of the original (default: from the preset, else en); "
+                         "the same as --lang means transcription only, without translation")
     ap.add_argument("--preset", default=None,
                     help="preset name from the app (instructions, names, context, template and AI are taken from it)")
     ap.add_argument("--template", default=None)
@@ -27,8 +30,8 @@ def main() -> None:
     ap.add_argument("--title", default="", help="original episode title")
     ap.add_argument("--title-local", default="", help="episode title in the screenplay language (else the model suggests one)")
     ap.add_argument("--version", default=None)
-    ap.add_argument("--ai", default=None, choices=["claude", "gemini"], help="AI provider (default claude)")
-    ap.add_argument("--model", default=None, help="e.g. claude-opus-5-5 or gemini-3.8-flash")
+    ap.add_argument("--ai", default=None, choices=["claude", "gemini"], help="AI provider (default gemini)")
+    ap.add_argument("--model", default=None, help="e.g. gemini-4-carbon or claude-opus-5-5")
     ap.add_argument("--effort", default=None, choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--frame-every", type=float, default=None, help="seconds between frames (default 2)")
     ap.add_argument("--chunk", type=float, default=0.0, help="chunk length in seconds (default Claude 150, Gemini 300)")
@@ -51,12 +54,14 @@ def main() -> None:
     def read(path):
         return Path(path).read_text(encoding="utf-8")
 
-    provider = pick(a.ai, "provider", "claude")
-    model = a.model or pr.get("model_" + provider) or ("gemini-3.8-flash" if provider == "gemini" else "claude-opus-5-5")
+    target = i18n.norm(a.lang or pr.get("target_lang") or st.lang)
+    source = i18n.norm_source(pick(a.source_lang, "source_lang", "en"))
+    provider = pick(a.ai, "provider", "gemini")
+    model = a.model or pr.get("model_" + provider) or backends.MODELS[provider][0]["id"]
     s = Settings(
         video=Path(a.video), subtitles=Path(a.subtitles), out=Path(a.out or Path(a.video).with_suffix(".docx")),
-        lang=lang, template=Path(a.template or pr.get("template") or DEFAULT_TEMPLATE),
-        general_prompt=read(a.instructions) if a.instructions else st.general_prompt(lang),
+        lang=lang, target_lang=target, source_lang=source, template=Path(a.template or pr.get("template") or DEFAULT_TEMPLATE),
+        general_prompt=read(a.instructions) if a.instructions else st.general_prompt(target),
         series_prompt=read(a.series_instructions) if a.series_instructions else pr.get("series_prompt", ""),
         names_text=read(a.names) if a.names else store.rows_to_text(pr.get("names", [])),
         context=read(a.context) if a.context else pr.get("context", ""),

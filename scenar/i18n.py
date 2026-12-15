@@ -9,6 +9,13 @@ DEFAULT = "en"
 
 # Name of each language, written in English (used in instructions for the model).
 LANG_NAMES_EN = {"en": "English", "de": "German", "sk": "Slovak", "cs": "Czech", "hu": "Hungarian", "it": "Italian"}
+# Languages an original can be in (the screenplay is always in one of LANGS).
+SOURCE_NAMES_EN = {
+    **LANG_NAMES_EN, "es": "Spanish", "fr": "French", "pt": "Portuguese", "pl": "Polish", "nl": "Dutch",
+    "sv": "Swedish", "da": "Danish", "no": "Norwegian", "fi": "Finnish", "ru": "Russian", "uk": "Ukrainian",
+    "tr": "Turkish", "ko": "Korean", "ja": "Japanese", "zh": "Chinese",
+}
+SOURCE_LANGS = tuple(SOURCE_NAMES_EN)
 LANG_NAMES_NATIVE = {"en": "English", "de": "Deutsch", "sk": "slovenčina", "cs": "čeština", "hu": "magyar", "it": "italiano"}
 
 MESSAGES: dict[str, dict[str, str]] = {
@@ -152,10 +159,15 @@ MESSAGES: dict[str, dict[str, str]] = {
     "log_preset": {k: "Preset: {name}" for k in LANGS},
     "log_ai": {k: "AI: {provider} / {model}" for k in LANGS},
     "log_lang": {
-        "en": "Language of the screenplay: {language}", "de": "Sprache des Drehbuchs: {language}",
-        "sk": "Jazyk scenára: {language}", "cs": "Jazyk scénáře: {language}", "hu": "A forgatókönyv nyelve: {language}",
-        "it": "Lingua della sceneggiatura: {language}",
+        "en": "Language: {src} → {dst} ({mode})", "de": "Sprache: {src} → {dst} ({mode})",
+        "sk": "Jazyk: {src} → {dst} ({mode})", "cs": "Jazyk: {src} → {dst} ({mode})",
+        "hu": "Nyelv: {src} → {dst} ({mode})", "it": "Lingua: {src} → {dst} ({mode})",
     },
+    "mode_same": {"en": "transcription only", "de": "nur Transkription", "sk": "len prepis",
+                  "cs": "jen přepis", "hu": "csak átirat", "it": "solo trascrizione"},
+    "mode_translate": {"en": "transcription and translation", "de": "Transkription und Übersetzung",
+                       "sk": "prepis a preklad", "cs": "přepis a překlad", "hu": "átirat és fordítás",
+                       "it": "trascrizione e traduzione"},
     "log_subs": {"en": "1/4 Reading subtitles…", "de": "1/4 Untertitel werden gelesen…",
                  "sk": "1/4 Načítavam titulky…", "cs": "1/4 Načítám titulky…", "hu": "1/4 Feliratok beolvasása…",
                  "it": "1/4 Lettura dei sottotitoli…"},
@@ -302,6 +314,11 @@ END_WORDS = ("KONIEC", "KONEC", "THE END", "END", "ENDE", "VÉGE", "FINE")
 def norm(lang: str | None) -> str:
     lang = (lang or "").lower()[:2]
     return lang if lang in LANGS else DEFAULT
+
+
+def norm_source(lang: str | None) -> str:
+    lang = (lang or "").lower()[:2]
+    return lang if lang in SOURCE_LANGS else "en"
 
 
 def t(lang: str, key: str, **kw) -> str:

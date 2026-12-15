@@ -39,10 +39,10 @@ APP_NAME = "ScriptTranscriber"
 LEGACY_APP_NAME = "ScenarPrepis"
 
 PRESET_KEYS = ("name", "series", "season", "version", "provider", "model_claude", "model_gemini",
-               "effort", "frame_every")
+               "effort", "frame_every", "source_lang", "target_lang")
 PRESET_DEFAULTS = {
-    "series": "", "season": "1", "version": "1.0", "provider": "claude",
-    "model_claude": "claude-opus-5-5", "model_gemini": "gemini-3.8-flash",
+    "series": "", "season": "1", "version": "1.0", "provider": "gemini",
+    "model_claude": "claude-opus-5-5", "model_gemini": "gemini-4-carbon", "source_lang": "en",
     "effort": "high", "frame_every": 2.0,
 }
 LOCAL_DEFAULTS = {
@@ -185,6 +185,11 @@ class Store:
         for p in folder.iterdir():
             if not (p / "preset.json").exists():
                 continue
+            meta = json.loads(_read(p / "preset.json", "{}") or "{}")
+            if "target_lang" not in meta:  # before 4.0: original in English, screenplay in the app language
+                meta.setdefault("source_lang", "en")
+                meta["target_lang"] = self.lang
+                _write(p / "preset.json", json.dumps(meta, ensure_ascii=False, indent=1))
             for a, b in LEGACY_FILES.items():
                 if (p / a).exists() and not (p / b).exists():
                     (p / a).rename(p / b)
@@ -255,6 +260,8 @@ class Store:
         meta = json.loads(_read(d / "preset.json", "{}") or "{}")
         data = dict(PRESET_DEFAULTS)
         data.update({k: meta[k] for k in PRESET_KEYS if k in meta})
+        data["source_lang"] = i18n.norm_source(data.get("source_lang"))
+        data["target_lang"] = i18n.norm(data.get("target_lang") or self.lang)
         data["id"] = pid
         data["name"] = meta.get("name") or pid
         data["series_prompt"] = _read(d / FILES["series_prompt"])
@@ -282,7 +289,8 @@ class Store:
                 _write(d / fname, text)
         return self.stamp(pid)
 
-    def create_preset(self, name: str, copy_from: str | None = None) -> str:
+    def create_preset(self, name: str, copy_from: str | None = None,
+                      source_lang: str = "", target_lang: str = "") -> str:
         pid = slugify(name)
         base, n = pid, 2
         while (self.presets_dir / pid).exists():
@@ -295,8 +303,10 @@ class Store:
             _write(d / "preset.json", json.dumps(meta, ensure_ascii=False, indent=1))
         else:
             d.mkdir(parents=True)
+            target = i18n.norm(target_lang or self.lang)
             self.save_preset(pid, {**PRESET_DEFAULTS, "name": name, "series": name,
-                                   "series_prompt": self.default_series_prompt(), "names": [], "context": ""})
+                                   "source_lang": i18n.norm_source(source_lang or "en"), "target_lang": target,
+                                   "series_prompt": self.default_series_prompt(target), "names": [], "context": ""})
         return pid
 
     def rename_preset(self, pid: str, name: str) -> None:

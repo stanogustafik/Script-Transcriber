@@ -9,7 +9,10 @@ s akcí a dialogy (styly Scéna, Seznam postav, Info, Akce, POSTAVA, Dialog,
 KONEC). Jména postav mění podle seznamu (např. John → Jan).
 
 Aplikace i scénář mohou být v **angličtině, němčině, slovenštině, češtině,
-maďarštině nebo italštině** – jazyk vyberete vpravo nahoře v okně.
+maďarštině nebo italštině**. Každý preset má **jazyk originálu** a **jazyk
+scénáře**: pokud se liší (např. angličtina → čeština), aplikace přepisuje
+a překládá; pokud jsou stejné (např. čeština → čeština), jen přepisuje –
+repliky zůstanou doslova.
 
 ## Pro uživatele
 
@@ -27,8 +30,9 @@ maďarštině nebo italštině** – jazyk vyberete vpravo nahoře v okně.
    a zabezpečení → **Přesto otevřít**.
 
 ### První spuštění
-- Vyberte **jazyk** (vpravo nahoře). Určuje jazyk aplikace, pokynů pro model
-  i scénáře.
+- Vyberte **jazyk aplikace** (vpravo nahoře). **Jazyk originálu** a **jazyk
+  scénáře** se nastavují pro každý preset – při jeho vytvoření nebo později
+  v Údajích o dílu. Aplikace ukáže, zda půjde jen o přepis, nebo i o překlad.
 - V **Nastavení → Společné** zadejte **API klíč**. Uloží se jen v tomto počítači.
   - **Claude** (Anthropic): console.anthropic.com → API Keys.
   - **Gemini** (Google): aistudio.google.com → Get API key (projekt musí mít
@@ -81,13 +85,13 @@ musí být počítač připojený k internetu.
 
 | AI a model | Co dostane | Odhad za 45minutový díl |
 |---|---|---|
-| Claude Opus 5.5 (doporučeno pro Claude) | snímek každé 2 s + titulky | 5–8 USD |
+| **Gemini 4 Carbon** (doporučeno) | celé video se zvukem + titulky | 7–10 USD |
+| Gemini 3.8 Flash | celé video se zvukem + titulky | 1–2 USD (od 1. 1. 2027: 2–4 USD) |
+| Gemini 4 Neon | celé video se zvukem + titulky | 5–7 USD |
+| Claude Opus 5.5 | snímek každé 2 s + titulky | 5–8 USD |
 | Claude Sonnet 5.5 | snímek každé 2 s + titulky | 3–4 USD |
 | Claude Haiku 5.5 | snímek každé 2 s + titulky | 0,1–0,2 USD |
 | Claude Fable 5.2 | snímek každé 2 s + titulky | 10–16 USD |
-| Gemini 3.8 Flash (doporučeno pro Gemini) | celé video se zvukem + titulky | 1–2 USD (od 1. 1. 2027: 2–4 USD) |
-| Gemini 4 Carbon | celé video se zvukem + titulky | 7–10 USD |
-| Gemini 4 Neon | celé video se zvukem + titulky | 5–7 USD |
 
 Měna se volí v Nastavení → Společné: **USD** nebo **EUR**. Anthropic i Google
 účtují v USD, do EUR se přepočítává referenčním kurzem ECB (stahuje se jednou
@@ -99,8 +103,9 @@ přemýšlí. Ceny Claude jsou podle ceníku Anthropic. Ceny Gemini jsou podle
 veřejných ceníků k prosinci 2026 a Google je mění, ověřte je na
 ai.google.dev/gemini-api/docs/pricing.
 
-**Gemini slyší zvuk**, takže lépe určí, kdo mluví. **Claude** vidí jen snímky
-a mluvčího odhaduje z obrazu.
+**Nejlepší výsledky dává Gemini 4 Carbon**: sleduje celé video se zvukem, ne jen
+snímek každé 2 sekundy, takže lépe zachytí akci a slyší, kdo mluví.
+**Claude** vidí jen snímky a mluvčího odhaduje z obrazu.
 
 ## Jak to funguje
 

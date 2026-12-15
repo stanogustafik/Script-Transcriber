@@ -19,7 +19,7 @@ from . import subtitles, video
 from .i18n import AppError
 from .pipeline import DEFAULT_TEMPLATE, Settings, transcribe
 
-VERSION = "3.0"
+VERSION = "4.0"
 
 VIDEO_TYPES = ("Video (*.mp4;*.mkv;*.mov;*.avi;*.m4v;*.webm)", "All files (*.*)")
 SUB_TYPES = ("Subtitles (*.srt;*.txt;*.vtt)", "All files (*.*)")
@@ -62,6 +62,7 @@ class Api:
             "version": VERSION,
             "ui_lang": loc.get("ui_lang", ""),   # "" = not chosen yet (the UI picks the system language)
             "langs": list(i18n.LANGS),
+            "source_langs": list(i18n.SOURCE_LANGS),
             "keys": {"claude": loc.get("anthropic_key", ""), "gemini": loc.get("google_key", "")},
             "env_keys": {"claude": bool(os.environ.get("ANTHROPIC_API_KEY")),
                          "gemini": bool(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY"))},
@@ -89,9 +90,14 @@ class Api:
             data = st.load_preset(pid)
             if not data["history"] and not data["names"] and not data["context"].strip():
                 st.rename_preset(pid, i18n.t(self.lang, "default_preset"))
+                if data["series"] == data["name"]:
+                    data["series"] = i18n.t(self.lang, "default_preset")
+                data["name"] = i18n.t(self.lang, "default_preset")
+                if data["target_lang"] == old:
+                    data["target_lang"] = self.lang
                 if data["series_prompt"].strip() == st.default_series_prompt(old).strip():
                     data["series_prompt"] = st.default_series_prompt(self.lang)
-                    st.save_preset(pid, {**data, "name": i18n.t(self.lang, "default_preset")})
+                st.save_preset(pid, data)
         return {"ui_lang": self.lang, "general_prompt": st.general_prompt(),
                 "presets": st.list_presets(), "preset": st.load_preset(st.ensure_preset())}
 
@@ -139,11 +145,11 @@ class Api:
         return {"changed": bool(cur) and abs(cur - stamp) > 0.001, "missing": not cur, "stamp": cur,
                 "presets": self.store.list_presets()}
 
-    def new_preset(self, name: str, copy_from: str = "") -> dict:
+    def new_preset(self, name: str, copy_from: str = "", source_lang: str = "", target_lang: str = "") -> dict:
         name = (name or "").strip()
         if not name:
             return {"ok": False, "error": self._t("name_required")}
-        pid = self.store.create_preset(name, copy_from or None)
+        pid = self.store.create_preset(name, copy_from or None, source_lang, target_lang)
         return {"ok": True, "preset": self.select_preset(pid), "presets": self.store.list_presets()}
 
     def rename_preset(self, pid: str, name: str) -> dict:
@@ -191,15 +197,18 @@ class Api:
                 "stamp": self.store.stamp(pid)}
 
     # ---------------- general instructions and folder ----------------
-    def save_general_prompt(self, text: str) -> bool:
-        self.store.save_general_prompt(text)
+    def general_prompt(self, lang: str = "") -> str:
+        return self.store.general_prompt(lang or None)
+
+    def save_general_prompt(self, text: str, lang: str = "") -> bool:
+        self.store.save_general_prompt(text, lang or None)
         return True
 
-    def default_general_prompt(self) -> str:
-        return self.store.default_general_prompt()
+    def default_general_prompt(self, lang: str = "") -> str:
+        return self.store.default_general_prompt(lang or None)
 
-    def default_series_prompt(self) -> str:
-        return self.store.default_series_prompt()
+    def default_series_prompt(self, lang: str = "") -> str:
+        return self.store.default_series_prompt(lang or None)
 
     def pick_presets_dir(self) -> str | None:
         if self.window is None:
@@ -357,15 +366,18 @@ class Api:
     def _worker(self, p: dict) -> None:
         st = self.store
         lang = self.lang
-        provider = p.get("provider") if p.get("provider") in backends.MODELS else "claude"
+        provider = p.get("provider") if p.get("provider") in backends.MODELS else "gemini"
+        target = i18n.norm(p.get("target_lang") or lang)
+        source = i18n.norm_source(p.get("source_lang"))
         model = p.get("model_" + provider) or backends.MODELS[provider][0]["id"]
         pid = p.get("id") or ""
         tpl = p.get("template") or ""
         key = (st.local.get("anthropic_key" if provider == "claude" else "google_key") or "").strip()
         s = Settings(
             video=Path(p["video"]), subtitles=Path(p["subs"]), out=Path(p["out"]), lang=lang,
+            target_lang=target, source_lang=source,
             template=Path(tpl) if tpl and Path(tpl).exists() else DEFAULT_TEMPLATE,
-            general_prompt=st.general_prompt(lang), series_prompt=p.get("series_prompt", ""),
+            general_prompt=st.general_prompt(target), series_prompt=p.get("series_prompt", ""),
             names_text=store_mod.rows_to_text(p.get("names", [])), context=p.get("context", ""),
             preset=p.get("name") or "",
             series=p.get("series", ""), season=str(p.get("season", "")), episode=str(p.get("episode", "")),
@@ -413,7 +425,8 @@ class Api:
                         "date": dt.datetime.now().isoformat(timespec="minutes"),
                         "season": s.season, "episode": s.episode,
                         "title": s.title_local or s.title, "file": Path(out).name if out else "",
-                        "provider": provider, "model": model, "minutes": round(minutes, 1), "lang": lang,
+                        "provider": provider, "model": model, "minutes": round(minutes, 1),
+                        "source_lang": source, "target_lang": target,
                         "status": status, "usd": round(s.usage.usd, 4),
                         "currency": cost["currency"], "rate": cost["rate"], "amount": cost["amount"],
                         "tokens_in": s.usage.input + s.usage.cache_read + s.usage.cache_write,

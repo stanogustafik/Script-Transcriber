@@ -61,6 +61,40 @@ function applyI18n() {
   $$("[data-toggle]").forEach(b => (b.textContent = t($("#" + b.dataset.toggle).type === "password" ? "show" : "hide")));
 }
 
+/* ---------- languages of the preset ---------- */
+function langName(code, capital = true) {
+  let n = code;
+  try { n = new Intl.DisplayNames([locale()], { type: "language" }).of(code) || code; } catch (e) { /* old browser */ }
+  return capital ? n.charAt(0).toLocaleUpperCase(locale()) + n.slice(1) : n;
+}
+function fillLangs(sel, codes, value) {
+  const el = $(sel);
+  el.innerHTML = "";
+  codes.map(c => [c, langName(c)]).sort((a, b) => a[1].localeCompare(b[1], locale()))
+    .forEach(([c, n]) => el.append(new Option(n, c)));
+  el.value = value;
+}
+function renderLangSelects() {
+  const p = P();
+  fillLangs("#source_lang", state.sourceLangs, p ? p.source_lang : "en");
+  fillLangs("#target_lang", state.langs, p ? p.target_lang : state.lang);
+  renderMode();
+}
+function renderMode() {
+  const src = $("#source_lang").value, dst = $("#target_lang").value, same = src === dst;
+  const el = $("#mode-note");
+  el.textContent = t(same ? "mode_same" : "mode_translate", { src: langName(src, false), dst: langName(dst, false) });
+  el.classList.toggle("translate", !same);
+}
+async function changeTarget() {
+  const p = P(), old = p.target_lang, now = $("#target_lang").value;
+  p.target_lang = now;
+  // a series prompt that is still the sample of the old language follows the new language
+  const oldDefault = await api("default_series_prompt", old);
+  if ($("#series_prompt").value.trim() === oldDefault.trim()) $("#series_prompt").value = await api("default_series_prompt", now);
+  renderMode(); markDirty(); updateReady();
+}
+
 /* ---------- money and numbers ---------- */
 const toCur = usd => (state.cur.currency === "EUR" ? usd / state.cur.rate : usd);
 function num(x, digits) {
@@ -90,13 +124,15 @@ const safe = s => (s || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g,
 const modelLabel = (prov, id) => ((state.models[prov] || []).find(m => m.id === id) || {}).label || id;
 
 /* ---------- in-window dialogs (the same on Windows and Mac) ---------- */
-function ask({ title, text = "", value = null, ok = t("ok"), danger = false, check = null }) {
+function ask({ title, text = "", value = null, ok = t("ok"), danger = false, check = null, langs = null }) {
   return new Promise(resolve => {
     $("#ask-title").textContent = title;
     $("#ask-text").textContent = text; $("#ask-text").hidden = !text;
     const inp = $("#ask-input");
     inp.hidden = value === null; inp.value = value || "";
     $("#ask-check-wrap").hidden = !check;
+    $("#ask-langs").hidden = !langs;
+    if (langs) { fillLangs("#ask-src", state.sourceLangs, langs.source); fillLangs("#ask-dst", state.langs, langs.target); }
     if (check) { $("#ask-check-label").textContent = check.label; $("#ask-check").checked = !!check.value; }
     $("#ask-ok").textContent = ok;
     $("#ask-ok").classList.toggle("danger", danger);
@@ -106,6 +142,7 @@ function ask({ title, text = "", value = null, ok = t("ok"), danger = false, che
     $("#ask-form").onsubmit = e => {
       e.preventDefault();
       if (value !== null && !inp.value.trim()) return inp.focus();
+      if (langs) return done({ value: inp.value.trim(), source: $("#ask-src").value, target: $("#ask-dst").value });
       done(value === null ? (check ? { ok: true, check: $("#ask-check").checked } : true)
         : (check ? { value: inp.value.trim(), check: $("#ask-check").checked } : inp.value.trim()));
     };
@@ -266,6 +303,7 @@ async function applyPreset(p) {
   state.names = p.names || [];
   state.history = p.history || [];
   $("#frame_every").value = p.frame_every; renderFrameLabel();
+  renderLangSelects();
   state.files.template = p.template ? await api("file_info", p.template, "template") : null;
   if (state.files.template && state.files.template.error) state.files.template = null;
   renderPresetSelect();
@@ -293,6 +331,7 @@ function collectPreset() {
     series: $("#series").value, season: $("#season").value, version: $("#version").value,
     provider: p.provider, model_claude: p.model_claude, model_gemini: p.model_gemini,
     effort: p.effort, frame_every: Number($("#frame_every").value),
+    source_lang: $("#source_lang").value, target_lang: $("#target_lang").value,
     series_prompt: $("#series_prompt").value, names: state.names, context: $("#context").value,
     template: state.files.template ? state.files.template.path : "",
   };
@@ -361,12 +400,14 @@ async function presetAction(act) {
   $("#preset-menu").hidden = true;
   const p = P();
   if (act === "new" || act === "dup") {
-    const name = await ask({ title: t(act === "new" ? "new_title" : "dup_title"),
+    const res = await ask({ title: t(act === "new" ? "new_title" : "dup_title"),
       text: act === "new" ? t("new_text") : t("dup_text", { name: p.name }),
-      value: act === "dup" ? p.name + t("copy_suffix") : "", ok: t("create") });
-    if (!name) return;
+      value: act === "dup" ? p.name + t("copy_suffix") : "", ok: t("create"),
+      langs: act === "new" ? { source: p.source_lang || "en", target: state.lang } : null });
+    if (!res) return;
+    const name = typeof res === "string" ? res : res.value;
     if (!(await saveNow())) return toast(t("resolve_first"));
-    const r = await api("new_preset", name, act === "dup" ? p.id : "");
+    const r = await api("new_preset", name, act === "dup" ? p.id : "", res.source || "", res.target || "");
     if (!r.ok) return toast(r.error);
     state.presets = r.presets; await applyPreset(r.preset); toast(t("created", { name }));
   } else if (act === "rename") {
@@ -503,7 +544,8 @@ function updateReady() {
   const myTick = (updateReady.n = (updateReady.n || 0) + 1);
   api("estimate", prov, model, dur / 60, every).then(e => {
     if (myTick !== updateReady.n) return;
-    est.innerHTML = t("estimate", { dur: fmtTime(dur), what, chunks: plural("chunks", Math.ceil(dur / chunk)),
+    const mode = t($("#source_lang").value === $("#target_lang").value ? "est_same" : "est_translate");
+    est.innerHTML = t("estimate", { dur: fmtTime(dur), what: what + " · " + mode, chunks: plural("chunks", Math.ceil(dur / chunk)),
       model: modelLabel(prov, model), price: e ? range(e.low, e.high) : "?" })
       + (s && !s.error ? "" : t("subs_missing"));
   });
@@ -590,6 +632,7 @@ function renderAll() {
   setSaveState($("#save-state").dataset.s || "saved");
   ["video", "subs", "template"].forEach(renderFile);
   renderNames(); renderHistory(); renderProvider(); renderCurrency(); renderFrameLabel();
+  if (P()) renderLangSelects();
   if (state.dir) renderPresetsDir(state.dir.dir, state.dir.isDefault);
   updateReady();
 }
@@ -623,6 +666,7 @@ async function init() {
   state.models = s.models; state.envKeys = s.env_keys; state.keys = s.keys;
   state.cur = s.currency; state.presets = s.presets; state.general = s.general_prompt;
   state.langs = s.langs || ["en"];
+  state.sourceLangs = s.source_langs || state.langs;
   state.lang = s.ui_lang || systemLang();
   applyI18n();
   if (!s.ui_lang) {
@@ -652,9 +696,11 @@ async function init() {
   ["series", "season", "version", "series_prompt", "context"].forEach(id =>
     $("#" + id).addEventListener("input", () => { markDirty(); updateOut(); updateReady(); }));
   $("#episode").addEventListener("input", () => { updateOut(); updateReady(); });
+  $("#source_lang").onchange = () => { P().source_lang = $("#source_lang").value; renderMode(); markDirty(); updateReady(); };
+  $("#target_lang").onchange = changeTarget;
   $("#reset-series").onclick = async () => {
     if ($("#series_prompt").value.trim() && !(await ask({ title: t("series_reset_title"), text: t("series_reset_text"), ok: t("replace") }))) return;
-    $("#series_prompt").value = await api("default_series_prompt"); markDirty();
+    $("#series_prompt").value = await api("default_series_prompt", $("#target_lang").value); markDirty();
   };
 
   // language
@@ -698,17 +744,32 @@ async function init() {
   $("#default-presets-dir").onclick = () => changePresetsDir("");
 
   // general instructions
-  const openGeneral = () => { $("#general_prompt").value = state.general; $("#general").hidden = false; };
+  const loadGeneral = async lang => {
+    state.generalLang = lang;
+    $("#general_prompt").value = state.generalLoaded = await api("general_prompt", lang);
+  };
+  const openGeneral = async () => {
+    const lang = P() ? P().target_lang : state.lang;
+    fillLangs("#general-lang", state.langs, lang);
+    await loadGeneral(lang);
+    $("#general").hidden = false;
+  };
+  $("#general-lang").onchange = async e => {
+    if ($("#general_prompt").value !== state.generalLoaded && !(await ask({ title: t("unsaved_general"), ok: t("ok") }))) {
+      e.target.value = state.generalLang; return;
+    }
+    await loadGeneral(e.target.value);
+  };
   $("#edit-general").onclick = openGeneral;
   $("#open-general").onclick = openGeneral;
   $("#general-cancel").onclick = () => ($("#general").hidden = true);
   $("#general-reset").onclick = async () => {
     if (await ask({ title: t("general_reset_title"), text: t("general_reset_text"), ok: t("restore") }))
-      $("#general_prompt").value = await api("default_general_prompt");
+      $("#general_prompt").value = await api("default_general_prompt", state.generalLang);
   };
   $("#general-save").onclick = async () => {
-    state.general = $("#general_prompt").value;
-    await api("save_general_prompt", state.general);
+    await api("save_general_prompt", $("#general_prompt").value, state.generalLang);
+    if (state.generalLang === state.lang) state.general = $("#general_prompt").value;
     $("#general").hidden = true; toast(t("general_saved"));
   };
 

@@ -10,7 +10,10 @@ Figuren, Info, Handlung, FIGUR, Dialog, ENDE). Namen von Figuren werden nach
 einer Liste geändert (z. B. John → Jan).
 
 App und Drehbuch können auf **Englisch, Deutsch, Slowakisch, Tschechisch,
-Ungarisch oder Italienisch** sein – die Sprache wählen Sie oben rechts im Fenster.
+Ungarisch oder Italienisch** sein. Jedes Preset hat eine **Sprache des
+Originals** und eine **Sprache des Drehbuchs**: Unterscheiden sie sich (z. B.
+Englisch → Deutsch), transkribiert und übersetzt die App; sind sie gleich
+(z. B. Deutsch → Deutsch), transkribiert sie nur – die Dialoge bleiben Wort für Wort.
 
 ## Für Anwender
 
@@ -28,8 +31,10 @@ Ungarisch oder Italienisch** sein – die Sprache wählen Sie oben rechts im Fen
    **Dennoch öffnen**.
 
 ### Erster Start
-- Wählen Sie die **Sprache** (oben rechts). Sie bestimmt die Sprache der App,
-  der Anweisungen für das Modell und des Drehbuchs.
+- Wählen Sie die **Sprache der App** (oben rechts). **Sprache des Originals**
+  und **Sprache des Drehbuchs** werden je Preset festgelegt – beim Erstellen
+  oder später unter „Angaben zur Folge“. Die App zeigt, ob nur transkribiert
+  oder auch übersetzt wird.
 - Geben Sie unter **Einstellungen → Gemeinsam** einen **API-Schlüssel** ein.
   Er wird nur auf diesem Computer gespeichert.
   - **Claude** (Anthropic): console.anthropic.com → API Keys.
@@ -85,13 +90,13 @@ der Transkription muss der Computer online sein.
 
 | KI und Modell | Was es bekommt | Schätzung für eine 45-minütige Folge |
 |---|---|---|
-| Claude Opus 5.5 (empfohlen für Claude) | ein Bild alle 2 s + Untertitel | 5–8 USD |
+| **Gemini 4 Carbon** (empfohlen) | ganzes Video mit Ton + Untertitel | 7–10 USD |
+| Gemini 3.8 Flash | ganzes Video mit Ton + Untertitel | 1–2 USD (ab 1.1.2027: 2–4 USD) |
+| Gemini 4 Neon | ganzes Video mit Ton + Untertitel | 5–7 USD |
+| Claude Opus 5.5 | ein Bild alle 2 s + Untertitel | 5–8 USD |
 | Claude Sonnet 5.5 | ein Bild alle 2 s + Untertitel | 3–4 USD |
 | Claude Haiku 5.5 | ein Bild alle 2 s + Untertitel | 0,1–0,2 USD |
 | Claude Fable 5.2 | ein Bild alle 2 s + Untertitel | 10–16 USD |
-| Gemini 3.8 Flash (empfohlen für Gemini) | ganzes Video mit Ton + Untertitel | 1–2 USD (ab 1.1.2027: 2–4 USD) |
-| Gemini 4 Carbon | ganzes Video mit Ton + Untertitel | 7–10 USD |
-| Gemini 4 Neon | ganzes Video mit Ton + Untertitel | 5–7 USD |
 
 Die Währung wählen Sie unter Einstellungen → Gemeinsam: **USD** oder **EUR**.
 Anthropic und Google rechnen in USD ab; für EUR wird der EZB-Referenzkurs
@@ -103,8 +108,10 @@ davon, wie viel das Modell nachdenkt. Claude-Preise laut Preisliste von
 Anthropic. Gemini-Preise laut öffentlichen Preislisten von Google, Stand
 Dezember 2026 – Google ändert sie, prüfen Sie ai.google.dev/gemini-api/docs/pricing.
 
-**Gemini hört den Ton** und erkennt daher besser, wer spricht. **Claude**
-sieht nur Einzelbilder und schließt aus dem Bild auf den Sprecher.
+**Die besten Ergebnisse liefert Gemini 4 Carbon**: Es sieht das ganze Video mit
+Ton, nicht nur ein Bild alle 2 Sekunden, erfasst daher die Handlung besser und
+hört, wer spricht. **Claude** sieht nur Einzelbilder und schließt aus dem Bild
+auf den Sprecher.
 
 ## So funktioniert es
 

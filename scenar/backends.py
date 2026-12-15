@@ -19,24 +19,26 @@ from . import costs, subtitles, video
 from .i18n import AppError
 
 
-def final_instruction(language: str) -> str:
+def final_instruction(language: str, same_language: bool = False) -> str:
+    lines = ("as spoken, word for word, not translated" if same_language
+             else f"translated into {language}")
     return (f"Write this part as a screenplay in {language}, following the instructions. Include every line "
-            f"from the subtitles (translated into {language}, with names changed according to the names list) "
+            f"from the subtitles ({lines}, with names changed according to the names list) "
             "and everything important the characters do. Also update the roster and the story so far.")
 
 
 # Models offered in the app (prices are in costs.PRICES, descriptions in ui/i18n.js).
 MODELS = {
+    "gemini": [
+        {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon"},
+        {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash"},
+        {"id": "gemini-4-neon", "label": "Gemini 4 Neon"},
+    ],
     "claude": [
         {"id": "claude-opus-5-5", "label": "Claude Opus 5.5"},
         {"id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5"},
         {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5"},
         {"id": "claude-fable-5-2", "label": "Claude Fable 5.2"},
-    ],
-    "gemini": [
-        {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash"},
-        {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon"},
-        {"id": "gemini-4-neon", "label": "Gemini 4 Neon"},
     ],
 }
 
@@ -138,7 +140,7 @@ class ClaudeBackend(Backend):
                 content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
         if pending:
             content.append({"type": "text", "text": "\n".join(pending)})
-        content.append({"type": "text", "text": final_instruction(self.s.language_name)})
+        content.append({"type": "text", "text": final_instruction(self.s.language_name, self.s.same_language)})
         return self._call(self._system(system), content, schema)
 
     def call_text(self, system, prompt, schema):
@@ -245,7 +247,7 @@ class GeminiBackend(Backend):
         text = intro + "\n\nThe video has picture and sound – identify who is speaking by voice and picture.\n"
         if timed:
             text += "\n" + self._subs_text(cues, a, b) + "\n"
-        return self._call(system, [vid, types.Part(text=text + "\n" + final_instruction(self.s.language_name))], schema)
+        return self._call(system, [vid, types.Part(text=text + "\n" + final_instruction(self.s.language_name, self.s.same_language))], schema)
 
     def call_text(self, system, prompt, schema):
         from google.genai import types
